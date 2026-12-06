@@ -1,6 +1,11 @@
 # sophia-sandbox
 Scratch repo for Sophia deployment tests (G8)
 
+## Requirements
+
+- Python 3.8 or newer.
+- No third-party packages: only the Python standard library is used, so there is nothing to install.
+
 ## Todo app
 
 A small command-line todo app in `todo.py`. It needs Python 3.8 or later and nothing to install.
