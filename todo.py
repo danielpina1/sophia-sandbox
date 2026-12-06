@@ -7,21 +7,35 @@ Items are stored in ``todos.json`` in the current directory, or in the file
 named by the ``TODO_FILE`` environment variable when it is set and not empty.
 The file holds an object such as::
 
-    {"next_id": 4, "items": [{"id": 1, "text": "buy milk", "done": false}]}
+    {"next_id": 4, "items": [
+        {"id": 1, "text": "buy milk", "done": false, "due": "2026-12-31"}
+    ]}
 
 ``next_id`` is the ID the next new item gets. It never goes down, so IDs are
-never reused.
+never reused. An item added without a due date omits the ``due`` key.
+A stored ``null`` also means the item has no due date.
+
+``list`` shows each item's due date when present. It marks an open item
+OVERDUE when its due date is strictly before today's local date. Items due
+today and completed items are never overdue. Use ``list --overdue`` to
+show only overdue items.
 """
 
 import argparse
+import datetime
 import json
 import math
 import os
+import re
 import sys
 import tempfile
 import unicodedata
 
 DEFAULT_FILE = "todos.json"
+
+# Exactly YYYY-MM-DD with ASCII digits. Used with fullmatch, so a trailing
+# newline or other extra text does not match.
+_DUE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
 class TodoError(Exception):
@@ -48,6 +62,35 @@ def todo_path():
 def empty_data():
     """Return the structure for a list with no items."""
     return {"next_id": 1, "items": []}
+
+
+def parse_due(text):
+    """Return the ``datetime.date`` for a strict ``YYYY-MM-DD`` string.
+
+    Returns None for anything else: a value that is not a string, a string
+    not exactly of the form ``YYYY-MM-DD`` with ASCII digits, or a date that
+    does not exist such as ``2026-02-30``. The regular expression is checked
+    first because ``date.fromisoformat`` accepts other forms, such as
+    ``20261206``, on Python 3.11 and later.
+    """
+    if not isinstance(text, str) or not _DUE_RE.fullmatch(text):
+        return None
+    try:
+        return datetime.date.fromisoformat(text)
+    except ValueError:
+        return None
+
+
+def is_overdue(item, today):
+    """Return True when ``item`` is open and due before ``today``.
+
+    ``today`` is a ``datetime.date``. An item due on ``today`` is not
+    overdue, and a done item or one without a due date never is.
+    """
+    if item["done"]:
+        return False
+    due = parse_due(item.get("due"))
+    return due is not None and due < today
 
 
 def _is_int(value):
@@ -89,6 +132,10 @@ def _check_shape(data, path):
             raise bad("item {} has no string 'text'".format(index))
         if not isinstance(item.get("done"), bool):
             raise bad("item {} has no boolean 'done'".format(index))
+        # "due" is optional: a missing key or null means no due date.
+        due = item.get("due")
+        if due is not None and parse_due(due) is None:
+            raise bad("item {} has an invalid 'due' date".format(index))
 
 
 def _reject_constant(name):
@@ -205,9 +252,21 @@ def parse_id(value):
         return None
 
 
+def _due_arg(value):
+    """argparse ``type`` for ``--due``: return ``value`` if it is a valid date."""
+    if parse_due(value) is None:
+        raise argparse.ArgumentTypeError(
+            "invalid due date {!r}: use YYYY-MM-DD".format(value)
+        )
+    return value
+
+
 def cmd_add(data, args):
     item_id = data["next_id"]
-    data["items"].append({"id": item_id, "text": " ".join(args.text), "done": False})
+    item = {"id": item_id, "text": " ".join(args.text), "done": False}
+    if args.due is not None:
+        item["due"] = args.due
+    data["items"].append(item)
     data["next_id"] += 1
     save(data)
     print(item_id)
@@ -238,13 +297,26 @@ def display_text(text, encoding=None):
         return line.encode("ascii", "backslashreplace").decode("ascii")
 
 
+def _item_line(item, today):
+    mark = "x" if item["done"] else " "
+    line = f"{item['id']} [{mark}] {display_text(item['text'])}"
+    due = item.get("due")
+    if due is None:
+        return line
+    status = ", OVERDUE" if is_overdue(item, today) else ""
+    return f"{line} (due {due}{status})"
+
+
 def cmd_list(data, args):
-    if not data["items"]:
-        print("No todos.")
+    today = datetime.date.today()
+    items = data["items"]
+    if args.overdue:
+        items = [item for item in items if is_overdue(item, today)]
+    if not items:
+        print("No overdue todos." if args.overdue else "No todos.")
         return
-    for item in sorted(data["items"], key=lambda item: item["id"]):
-        mark = "x" if item["done"] else " "
-        print(f"{item['id']} [{mark}] {display_text(item['text'])}")
+    for item in sorted(items, key=lambda item: item["id"]):
+        print(_item_line(item, today))
 
 
 def find_item(data, value):
@@ -277,8 +349,17 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command")
     add = commands.add_parser("add", help="add a todo item")
     add.add_argument("text", nargs="+")
+    add.add_argument(
+        "--due",
+        type=_due_arg,
+        default=None,
+        metavar="YYYY-MM-DD",
+        help="due date of the item, as YYYY-MM-DD",
+    )
     add.set_defaults(run=cmd_add)
-    commands.add_parser("list", help="show all items").set_defaults(run=cmd_list)
+    list_parser = commands.add_parser("list", help="show todo items")
+    list_parser.add_argument("--overdue", action="store_true", help="show only overdue items")
+    list_parser.set_defaults(run=cmd_list)
     done = commands.add_parser("done", help="mark an item done")
     done.add_argument("id")
     done.set_defaults(run=cmd_done)
