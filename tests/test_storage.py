@@ -1,3 +1,4 @@
+import datetime
 import io
 import json
 import os
@@ -139,3 +140,72 @@ class StorageTests(unittest.TestCase):
                     todo.save(updated)
         self.assertEqual(self.path.read_bytes(), original)
         self.assertEqual(list(self.directory.iterdir()), [self.path])
+
+    def test_file_without_due_keys(self):
+        self.path.write_bytes(
+            b'{"next_id": 5, "items": ['
+            b'{"id": 1, "text": "a", "done": false}, '
+            b'{"id": 2, "text": "b", "done": true}]}'
+        )
+        result = self.run_todo("list")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "1 [ ] a\n2 [x] b\n")
+
+        result = self.run_todo("add", "c")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "5\n")
+        stored = json.loads(self.path.read_bytes())
+        self.assertIn({"id": 5, "text": "c", "done": False}, stored["items"])
+
+    def test_null_due_date(self):
+        self.path.write_bytes(
+            b'{"next_id": 2, "items": [{"id": 1, "text": "walk", "done": false, "due": null}]}'
+        )
+        result = self.run_todo("list")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "1 [ ] walk\n")
+
+        result = self.run_todo("list", "--overdue")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "No overdue todos.\n")
+
+        result = self.run_todo("done", "1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        stored = json.loads(self.path.read_bytes())
+        self.assertEqual(stored["items"], [{"id": 1, "text": "walk", "done": True, "due": None}])
+
+    def test_invalid_stored_due_dates_are_reported_and_preserved(self):
+        commands = [("add", "walk"), ("list",), ("done", "1"), ("remove", "1")]
+        for due in ("2026-02-30", "2026-1-5", "20261206", "tomorrow", 20261206, True):
+            item = {"id": 1, "text": "walk", "done": False, "due": due}
+            content = json.dumps({"next_id": 2, "items": [item]}).encode("utf-8")
+            for command in commands:
+                with self.subTest(due=due, command=command):
+                    self.path.write_bytes(content)
+                    result = self.run_todo(*command)
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn(str(self.path), result.stderr)
+                    self.assertEqual(self.path.read_bytes(), content)
+
+
+class DueDateHelperTests(unittest.TestCase):
+    def test_is_overdue(self):
+        today = datetime.date(2026, 12, 6)
+        cases = [
+            ({"done": False, "due": "2026-12-05"}, True),
+            ({"done": False, "due": "2026-12-06"}, False),
+            ({"done": False, "due": "2026-12-07"}, False),
+            ({"done": True, "due": "2026-12-05"}, False),
+            ({"done": False}, False),
+            ({"done": False, "due": None}, False),
+        ]
+        for item, expected in cases:
+            with self.subTest(item=item):
+                self.assertIs(todo.is_overdue(item, today), expected)
+
+    def test_parse_due(self):
+        self.assertEqual(todo.parse_due("2026-12-06"), datetime.date(2026, 12, 6))
+        for value in ("2026-02-30", "2026-1-5", "20261206", "2026-12-06\n", "２０２６-12-06", None):
+            with self.subTest(value=value):
+                self.assertIsNone(todo.parse_due(value))
