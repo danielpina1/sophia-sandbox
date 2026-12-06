@@ -14,6 +14,7 @@ never reused.
 """
 
 import argparse
+import datetime
 import json
 import math
 import os
@@ -187,6 +188,25 @@ def save(data, path=None):
         except OSError:
             pass
         raise
+
+
+# ---------------------------------------------------------------------------
+# Due dates
+# ---------------------------------------------------------------------------
+
+
+def format_due(date, today=None):
+    """Return "today", "tomorrow" or the ISO date (YYYY-MM-DD) of ``date``.
+
+    ``today`` defaults to ``datetime.date.today()``.
+    """
+    if today is None:
+        today = datetime.date.today()
+    if date == today:
+        return "today"
+    if date - today == datetime.timedelta(days=1):
+        return "tomorrow"
+    return date.isoformat()
 
 
 # ---------------------------------------------------------------------------
