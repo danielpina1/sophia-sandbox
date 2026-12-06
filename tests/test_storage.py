@@ -20,8 +20,8 @@ class StorageTests(unittest.TestCase):
         self.env = dict(os.environ, TODO_FILE=str(self.path))
 
     def run_todo(self, *args, env=None):
-        stdout = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
-        stderr = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+        stdout = io.TextIOWrapper(io.BytesIO(), encoding="utf-8", newline="\n")
+        stderr = io.TextIOWrapper(io.BytesIO(), encoding="utf-8", newline="\n")
         old_cwd = os.getcwd()
         old_out, old_err = sys.stdout, sys.stderr
         env = self.env if env is None else env

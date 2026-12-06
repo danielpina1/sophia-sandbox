@@ -33,8 +33,8 @@ class CommandTestCase(unittest.TestCase):
         """Run ``todo.main(args)`` in-process and return a CompletedProcess."""
         env = self.env if env is None else env
         cwd = self.tmpdir if cwd is None else cwd
-        out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
-        err = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+        out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8", newline="\n")
+        err = io.TextIOWrapper(io.BytesIO(), encoding="utf-8", newline="\n")
         old_out, old_err, old_cwd = sys.stdout, sys.stderr, os.getcwd()
         try:
             with mock.patch.dict(os.environ, env, clear=True):
