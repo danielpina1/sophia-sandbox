@@ -196,7 +196,7 @@ def save(data, path=None):
 
 
 def format_due(date, today=None):
-    """Return "today", "tomorrow" or the ISO date (YYYY-MM-DD) of ``date``.
+    """Return "today", "tomorrow", "yesterday" or the ISO date of ``date``.
 
     ``today`` defaults to ``datetime.date.today()``.
     """
@@ -206,6 +206,8 @@ def format_due(date, today=None):
         return "today"
     if date - today == datetime.timedelta(days=1):
         return "tomorrow"
+    if today - date == datetime.timedelta(days=1):
+        return "yesterday"
     return date.isoformat()
 
 

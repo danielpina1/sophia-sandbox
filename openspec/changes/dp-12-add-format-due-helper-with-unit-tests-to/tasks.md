@@ -6,7 +6,7 @@
   <!-- sophia: files=todo.py role=implementer est=15 -->
   Add `import datetime` to the imports of `todo.py` (keep them sorted) and a `format_due(date, today=None)` function in a new `# Due dates` section, laid out like the existing section banners, placed above `# Command line`.
   - `date` is a `datetime.date`. When `today` is `None`, use `datetime.date.today()`.
-  - Return `"today"` when `date == today`, `"tomorrow"` when `date == today + datetime.timedelta(days=1)`, and `date.isoformat()` otherwise, for past and future dates alike.
+  - Return `"today"` when `date == today`, `"tomorrow"` when `date == today + datetime.timedelta(days=1)`, `"yesterday"` when `date == today - datetime.timedelta(days=1)`, and `date.isoformat()` otherwise, for past and future dates alike.
   - Import the module, not `from datetime import date`, so the `date` parameter does not shadow the class.
   - Give it a short docstring. The whole function, docstring included, stays under 20 lines.
   - Standard library only, Python 3.8 compatible. Do not touch the commands, storage or `main`.
@@ -19,7 +19,7 @@
   Cover these cases, passing a fixed `today` such as `datetime.date(2026, 12, 6)`:
   - The same day gives `today`.
   - The next day gives `tomorrow`.
-  - The day before gives its ISO date (`2026-12-05`), not `today` or `tomorrow`.
+  - The day before gives `yesterday`, also across the year boundary; two days before gives its ISO date (`2026-12-04`).
   - A later date gives its ISO date (`2026-12-24`).
   - With `today` set to 31 December 2026, 1 January 2027 gives `tomorrow`; also check a month end such as 30 November to 1 December.
   - Calling without `today` uses the real current day: `format_due(datetime.date.today())` gives `today`.

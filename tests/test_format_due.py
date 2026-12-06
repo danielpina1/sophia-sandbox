@@ -14,9 +14,13 @@ class FormatDueTest(unittest.TestCase):
         date = datetime.date(2026, 12, 7)
         self.assertEqual(todo.format_due(date, today=self.today), "tomorrow")
 
-    def test_past_date_is_iso(self):
+    def test_previous_day_is_yesterday(self):
         date = datetime.date(2026, 12, 5)
-        self.assertEqual(todo.format_due(date, today=self.today), "2026-12-05")
+        self.assertEqual(todo.format_due(date, today=self.today), "yesterday")
+
+    def test_earlier_past_date_is_iso(self):
+        date = datetime.date(2026, 12, 4)
+        self.assertEqual(todo.format_due(date, today=self.today), "2026-12-04")
 
     def test_later_date_is_iso(self):
         date = datetime.date(2026, 12, 24)
@@ -26,6 +30,12 @@ class FormatDueTest(unittest.TestCase):
         self.assertEqual(
             todo.format_due(datetime.date(2027, 1, 1), today=datetime.date(2026, 12, 31)),
             "tomorrow",
+        )
+
+    def test_year_boundary_yesterday(self):
+        self.assertEqual(
+            todo.format_due(datetime.date(2026, 12, 31), today=datetime.date(2027, 1, 1)),
+            "yesterday",
         )
 
     def test_month_boundary(self):
