@@ -1,3 +1,4 @@
+import io
 import json
 import os
 from pathlib import Path
@@ -10,9 +11,6 @@ from unittest import mock
 import todo
 
 
-TODO_PY = Path(__file__).resolve().parents[1] / "todo.py"
-
-
 class StorageTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -22,13 +20,32 @@ class StorageTests(unittest.TestCase):
         self.env = dict(os.environ, TODO_FILE=str(self.path))
 
     def run_todo(self, *args, env=None):
-        return subprocess.run(
-            [sys.executable, str(TODO_PY), *args],
-            cwd=self.directory,
-            env=self.env if env is None else env,
-            capture_output=True,
-            text=True,
-        )
+        stdout = io.TextIOWrapper(io.BytesIO(), encoding="utf-8", newline="\n")
+        stderr = io.TextIOWrapper(io.BytesIO(), encoding="utf-8", newline="\n")
+        old_cwd = os.getcwd()
+        old_out, old_err = sys.stdout, sys.stderr
+        env = self.env if env is None else env
+        try:
+            os.chdir(self.directory)
+            sys.stdout, sys.stderr = stdout, stderr
+            with mock.patch.dict(os.environ, env, clear=True):
+                try:
+                    code = todo.main(list(args))
+                except SystemExit as exit:
+                    code = exit.code
+                    if code is None:
+                        code = 0
+                    elif not isinstance(code, int):
+                        print(code, file=sys.stderr)
+                        code = 1
+            stdout.flush()
+            stderr.flush()
+            out = stdout.buffer.getvalue().decode("utf-8")
+            err = stderr.buffer.getvalue().decode("utf-8")
+        finally:
+            sys.stdout, sys.stderr = old_out, old_err
+            os.chdir(old_cwd)
+        return subprocess.CompletedProcess(args, code, out, err)
 
     def test_todo_file_override(self):
         result = self.run_todo("add", "buy", "milk")

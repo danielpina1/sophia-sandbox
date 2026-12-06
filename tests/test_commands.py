@@ -1,16 +1,20 @@
 """Tests for the todo.py commands and ID rules.
 
-Each test runs the real CLI, ``python todo.py ...``, in a subprocess with
+Each test runs the real CLI, ``todo.main(...)``, in-process with
 ``TODO_FILE`` pointing at a file inside a fresh temporary directory, so the
 repository's own files are never touched.
 """
 
+import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
+
+import todo
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TODO_PY = os.path.join(REPO_ROOT, "todo.py")
@@ -26,14 +30,30 @@ class CommandTestCase(unittest.TestCase):
         self.env["TODO_FILE"] = self.todo_file
 
     def run_todo(self, *args, env=None, cwd=None):
-        """Run ``python todo.py *args`` and return the CompletedProcess."""
-        return subprocess.run(
-            [sys.executable, TODO_PY] + list(args),
-            capture_output=True,
-            text=True,
-            env=self.env if env is None else env,
-            cwd=self.tmpdir if cwd is None else cwd,
-        )
+        """Run ``todo.main(args)`` in-process and return a CompletedProcess."""
+        env = self.env if env is None else env
+        cwd = self.tmpdir if cwd is None else cwd
+        out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8", newline="\n")
+        err = io.TextIOWrapper(io.BytesIO(), encoding="utf-8", newline="\n")
+        old_out, old_err, old_cwd = sys.stdout, sys.stderr, os.getcwd()
+        try:
+            with mock.patch.dict(os.environ, env, clear=True):
+                os.chdir(cwd)
+                sys.stdout, sys.stderr = out, err
+                try:
+                    code = todo.main(list(args))
+                except SystemExit as exc:
+                    code = exc.code
+                if code is None:
+                    code = 0
+                out.flush()
+                err.flush()
+        finally:
+            sys.stdout, sys.stderr = old_out, old_err
+            os.chdir(old_cwd)
+        stdout = out.buffer.getvalue().decode("utf-8")
+        stderr = err.buffer.getvalue().decode("utf-8")
+        return subprocess.CompletedProcess(list(args), code, stdout, stderr)
 
     def run_ok(self, *args):
         """Run a command, check it exits with 0 and nothing on stderr."""
@@ -143,14 +163,7 @@ class ListTests(CommandTestCase):
     def test_list_keeps_ordinary_unicode_text(self):
         env = dict(self.env, PYTHONIOENCODING="utf-8")
         self.assertEqual(self.run_todo("add", "café ☕", env=env).returncode, 0)
-        result = subprocess.run(
-            [sys.executable, TODO_PY, "list"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            env=env,
-            cwd=self.tmpdir,
-        )
+        result = self.run_todo("list", env=env)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "1 [ ] café ☕\n")
 
@@ -162,14 +175,7 @@ class ListTests(CommandTestCase):
             )
         # A UTF-8 terminal cannot encode a lone surrogate.
         env = dict(self.env, PYTHONIOENCODING="utf-8")
-        result = subprocess.run(
-            [sys.executable, TODO_PY, "list"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            env=env,
-            cwd=self.tmpdir,
-        )
+        result = self.run_todo("list", env=env)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, "")
         self.assertEqual(result.stdout, "1 [ ] bad \\ud800 char\n")
@@ -307,6 +313,20 @@ class ExitCodeTests(CommandTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(os.path.exists(other))
         self.assertFalse(os.path.exists(self.todo_file))
+
+
+class EntryPointTests(CommandTestCase):
+    def test_script_runs_as_a_subprocess(self):
+        for args, expected in ((["add", "x"], "1\n"), (["list"], "1 [ ] x\n")):
+            result = subprocess.run(
+                [sys.executable, TODO_PY] + args,
+                capture_output=True,
+                text=True,
+                env=self.env,
+                cwd=self.tmpdir,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, expected)
 
 
 if __name__ == "__main__":
