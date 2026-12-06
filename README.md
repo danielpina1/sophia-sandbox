@@ -60,14 +60,6 @@ TODO_FILE=~/my-todos.json python todo.py list
 
 If the file is missing, the list is empty and the file is created on the first write. If the file is invalid, the app reports an error and never overwrites it.
 
-### Tests
-
-From the repo root:
-
-```
-python -m unittest discover tests
-```
-
 ## License
 
 This project is licensed under the MIT License.
