@@ -24,8 +24,20 @@ class HumanizeDateTests(unittest.TestCase):
     def test_tomorrow_on_leap_day(self):
         self.assertEqual(dates.humanize_date(D(2024, 2, 29), D(2024, 2, 28)), "tomorrow")
 
-    def test_yesterday_is_iso(self):
-        self.assertEqual(dates.humanize_date(D(2024, 3, 14), D(2024, 3, 15)), "2024-03-14")
+    def test_previous_day_is_yesterday(self):
+        self.assertEqual(dates.humanize_date(D(2024, 3, 14), D(2024, 3, 15)), "yesterday")
+
+    def test_yesterday_across_month_start(self):
+        self.assertEqual(dates.humanize_date(D(2024, 1, 31), D(2024, 2, 1)), "yesterday")
+
+    def test_yesterday_across_year_start(self):
+        self.assertEqual(dates.humanize_date(D(2024, 12, 31), D(2025, 1, 1)), "yesterday")
+
+    def test_yesterday_on_leap_day(self):
+        self.assertEqual(dates.humanize_date(D(2024, 2, 29), D(2024, 3, 1)), "yesterday")
+
+    def test_two_days_ago_is_iso(self):
+        self.assertEqual(dates.humanize_date(D(2024, 3, 13), D(2024, 3, 15)), "2024-03-13")
 
     def test_two_days_ahead_is_iso(self):
         self.assertEqual(dates.humanize_date(D(2024, 3, 17), D(2024, 3, 15)), "2024-03-17")
@@ -38,8 +50,11 @@ class HumanizeDateTests(unittest.TestCase):
 
     def test_max_date_as_today_does_not_overflow(self):
         self.assertEqual(
-            dates.humanize_date(D(9999, 12, 30), datetime.date.max), "9999-12-30"
+            dates.humanize_date(D(9999, 12, 29), datetime.date.max), "9999-12-29"
         )
+
+    def test_min_date_as_today_does_not_overflow(self):
+        self.assertEqual(dates.humanize_date(D(1, 1, 3), datetime.date.min), "0001-01-03")
 
 
 if __name__ == "__main__":
