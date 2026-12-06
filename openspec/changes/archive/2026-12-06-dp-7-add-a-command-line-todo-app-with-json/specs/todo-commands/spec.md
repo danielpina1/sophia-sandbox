@@ -1,0 +1,80 @@
+# Spec Delta
+
+## Purpose
+
+The todo app is a single Python file, `todo.py`, run as `python todo.py <command>`. It lets a user add, list, complete and remove todo items from the command line. Items are identified by IDs that never change. `done` and `remove` silently ignore an ID that is unknown or not a valid number, and usage errors go to stderr with a non-zero exit code.
+
+## ADDED Requirements
+
+### Requirement: The app uses argparse and the standard library only
+`todo.py` SHALL import only modules from the Python standard library and SHALL run on Python 3.8 or later. It SHALL parse its arguments with argparse subcommands `add`, `list`, `done` and `remove`, and it SHALL run as `python todo.py <command>`.
+
+#### Scenario: Help is available
+- **WHEN** the user runs `python todo.py --help`
+- **THEN** argparse prints usage that names the `add`, `list`, `done` and `remove` commands and exits with code 0
+
+#### Scenario: No command is given
+- **WHEN** the user runs `python todo.py` with no arguments
+- **THEN** the app prints a usage error to stderr and exits with a non-zero code
+
+### Requirement: Add saves a new item and prints its ID
+The `add <text...>` command SHALL join its words with single spaces into one item's text, save the item as not done with a new ID, print only that ID to stdout and exit with code 0.
+
+#### Scenario: Adding a multi-word item
+- **WHEN** the user runs `python todo.py add buy some milk` on an empty list
+- **THEN** stdout is `1`, the exit code is 0, and the stored list holds one item with ID 1, text `buy some milk` and done false
+
+### Requirement: List prints every item with its state
+The `list` command SHALL print every item, in ID order, one per line, as `<id> [ ] <text>` for an item not done and `<id> [x] <text>` for an item done. It SHALL print `No todos.` when there are no items, and it SHALL exit with code 0.
+
+#### Scenario: Listing done and not-done items
+- **WHEN** items 1 `buy milk` (done) and 2 `call mum` (not done) are stored and the user runs `python todo.py list`
+- **THEN** stdout is `1 [x] buy milk` then `2 [ ] call mum`, and the exit code is 0
+
+#### Scenario: Listing an empty list
+- **WHEN** no items are stored and the user runs `python todo.py list`
+- **THEN** stdout is `No todos.` and the exit code is 0
+
+### Requirement: Done marks an item done
+The `done <id>` command SHALL mark the item with that ID as done and exit with code 0. Running it on an item that is already done MUST succeed with exit code 0 and leave the item unchanged.
+
+#### Scenario: Marking an item done
+- **WHEN** item 1 is not done and the user runs `python todo.py done 1`
+- **THEN** the exit code is 0 and `list` shows `1 [x] <text>`
+
+#### Scenario: Marking an item done twice
+- **WHEN** item 1 is already done and the user runs `python todo.py done 1`
+- **THEN** the exit code is 0 and item 1 is still done with the same text
+
+### Requirement: Remove deletes an item
+The `remove <id>` command SHALL delete the item with that ID and exit with code 0.
+
+#### Scenario: Removing an item
+- **WHEN** items 1 and 2 are stored and the user runs `python todo.py remove 1`
+- **THEN** the exit code is 0 and `list` shows only item 2
+
+### Requirement: IDs never change
+Each item's ID SHALL stay the same for the item's whole life. A new item's ID MUST be the highest ID ever given plus one, so removing an item never renumbers the others and an ID is never given out twice.
+
+#### Scenario: Removing a middle item
+- **WHEN** items 1, 2 and 3 are stored and the user removes item 2
+- **THEN** `list` shows items 1 and 3 with their original IDs
+
+#### Scenario: Removing the newest item
+- **WHEN** items 1, 2 and 3 are stored, the user removes item 3 and then adds a new item
+- **THEN** the new item gets ID 4
+
+### Requirement: Unknown or non-numeric IDs are silently ignored
+When `done` or `remove` gets an ID that is not a whole number of at least 1, or that matches no stored item, the app SHALL print nothing to stdout or stderr, MUST NOT write the items file and SHALL exit with code 0. A successful command SHALL exit with code 0.
+
+#### Scenario: Unknown ID
+- **WHEN** no item has ID 42 and the user runs `python todo.py done 42`
+- **THEN** stdout and stderr are empty, the items file is byte-for-byte unchanged and the exit code is 0
+
+#### Scenario: Non-numeric ID
+- **WHEN** the user runs `python todo.py remove abc`
+- **THEN** stdout and stderr are empty, the items file is byte-for-byte unchanged and the exit code is 0
+
+#### Scenario: Ignored ID with no items file
+- **WHEN** the items file does not exist and the user runs `python todo.py done 7`
+- **THEN** stdout and stderr are empty, the exit code is 0 and the items file is still not created
