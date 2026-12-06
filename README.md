@@ -73,6 +73,20 @@ From the repo root:
 python -m unittest discover tests
 ```
 
+## FAQ
+
+**Where are my todos stored?**
+
+In `todos.json` in the current directory. Set the `TODO_FILE` environment variable to use another file.
+
+**How do I run the tests?**
+
+From the repo root, run:
+
+```
+python -m unittest discover tests
+```
+
 ## License
 
 This project is licensed under the MIT License.
