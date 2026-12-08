@@ -20,7 +20,7 @@ def humanize_date(d, today):
 _WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
 
-def weekday_name(d, short=False):
+def weekday_name(d: datetime.date, short: bool = False) -> str:
     """Return the English weekday name of the datetime.date d ("Mon" if short), whatever the locale.
     >>> weekday_name(datetime.date(2024, 3, 17))
     'Sunday'"""

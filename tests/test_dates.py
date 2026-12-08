@@ -1,5 +1,6 @@
 import datetime
 import doctest
+import typing
 import unittest
 
 import dates
@@ -104,6 +105,12 @@ class WeekdayNameTests(unittest.TestCase):
         result = runner.summarize(verbose=False)
         self.assertGreaterEqual(result.attempted, 1)
         self.assertEqual(result.failed, 0)
+
+    def test_type_hints(self):
+        self.assertEqual(
+            typing.get_type_hints(dates.weekday_name),
+            {"d": datetime.date, "short": bool, "return": str},
+        )
 
 
 if __name__ == "__main__":
