@@ -57,5 +57,25 @@ class HumanizeDateTests(unittest.TestCase):
         self.assertEqual(dates.humanize_date(D(1, 1, 3), datetime.date.min), "0001-01-03")
 
 
+class WeekdayNameTests(unittest.TestCase):
+    def test_every_day_of_one_week(self):
+        names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        for day, name in enumerate(names, start=11):
+            with self.subTest(day=day):
+                self.assertEqual(dates.weekday_name(D(2024, 3, day)), name)
+
+    def test_leap_day(self):
+        self.assertEqual(dates.weekday_name(D(2024, 2, 29)), "Thursday")
+
+    def test_year_end(self):
+        self.assertEqual(dates.weekday_name(D(2024, 12, 31)), "Tuesday")
+
+    def test_min_date(self):
+        self.assertEqual(dates.weekday_name(datetime.date.min), "Monday")
+
+    def test_max_date(self):
+        self.assertEqual(dates.weekday_name(datetime.date.max), "Friday")
+
+
 if __name__ == "__main__":
     unittest.main()

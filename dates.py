@@ -13,3 +13,11 @@ def humanize_date(d, today):
     if (d - today).days == -1:
         return "yesterday"
     return d.isoformat()
+
+
+_WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+
+def weekday_name(d):
+    """Return the English weekday name of the datetime.date d, whatever the locale."""
+    return _WEEKDAYS[d.weekday()]
