@@ -1,4 +1,5 @@
 import datetime
+import doctest
 import unittest
 
 import dates
@@ -94,6 +95,15 @@ class WeekdayNameTests(unittest.TestCase):
     def test_non_date_raises_type_error_when_short(self):
         with self.assertRaises(TypeError):
             dates.weekday_name("2024-03-11", short=True)
+
+    def test_docstring_example_runs(self):
+        finder = doctest.DocTestFinder()
+        runner = doctest.DocTestRunner()
+        for test in finder.find(dates.weekday_name, "weekday_name", globs=vars(dates)):
+            runner.run(test)
+        result = runner.summarize(verbose=False)
+        self.assertGreaterEqual(result.attempted, 1)
+        self.assertEqual(result.failed, 0)
 
 
 if __name__ == "__main__":
