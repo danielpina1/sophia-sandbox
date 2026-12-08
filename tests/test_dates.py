@@ -85,6 +85,16 @@ class WeekdayNameTests(unittest.TestCase):
     def test_short_false_gives_full_name(self):
         self.assertEqual(dates.weekday_name(D(2024, 2, 29), short=False), "Thursday")
 
+    def test_non_date_raises_type_error(self):
+        for value in ["2024-03-11", 20240311, None, (2024, 3, 11)]:
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    dates.weekday_name(value)
+
+    def test_non_date_raises_type_error_when_short(self):
+        with self.assertRaises(TypeError):
+            dates.weekday_name("2024-03-11", short=True)
+
 
 if __name__ == "__main__":
     unittest.main()
