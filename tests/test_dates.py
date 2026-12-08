@@ -128,6 +128,13 @@ class DaysUntilTests(unittest.TestCase):
     def test_same_day_is_zero(self):
         self.assertEqual(dates.days_until(D(2024, 3, 15), D(2024, 3, 15)), 0)
 
+    def test_d_equal_to_today_is_zero(self):
+        for today in (D(2024, 3, 15), D(2024, 2, 29), D(2024, 12, 31), datetime.date.min, datetime.date.max):
+            with self.subTest(today=today):
+                result = dates.days_until(today, today)
+                self.assertEqual(result, 0)
+                self.assertIs(type(result), int)
+
     def test_tomorrow_and_yesterday(self):
         self.assertEqual(dates.days_until(D(2024, 3, 16), D(2024, 3, 15)), 1)
         self.assertEqual(dates.days_until(D(2024, 3, 14), D(2024, 3, 15)), -1)
