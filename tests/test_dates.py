@@ -192,6 +192,15 @@ class IsWeekendTests(unittest.TestCase):
         self.assertIs(dates.is_weekend(datetime.date.min), False)
         self.assertIs(dates.is_weekend(datetime.date.max), False)
 
+    def test_accepts_datetime_using_its_date(self):
+        self.assertIs(dates.is_weekend(datetime.datetime(2024, 3, 16, 0, 0)), True)
+        self.assertIs(dates.is_weekend(datetime.datetime(2024, 3, 17, 23, 59, 59)), True)
+        self.assertIs(dates.is_weekend(datetime.datetime(2024, 3, 15, 23, 59, 59)), False)
+        self.assertIs(dates.is_weekend(datetime.datetime(2024, 3, 18, 0, 0)), False)
+        # An aware datetime counts by its own date, not converted to another zone.
+        tz = datetime.timezone(datetime.timedelta(hours=-12))
+        self.assertIs(dates.is_weekend(datetime.datetime(2024, 3, 17, 23, 0, tzinfo=tz)), True)
+
 
 if __name__ == "__main__":
     unittest.main()
