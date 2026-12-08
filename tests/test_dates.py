@@ -172,5 +172,26 @@ class DaysUntilTests(unittest.TestCase):
         self.assertEqual(dates.days_until(datetime.date.min, datetime.date.max), -3652058)
 
 
+class IsWeekendTests(unittest.TestCase):
+    def test_every_day_of_one_week(self):
+        # 2024-03-11 .. 2024-03-17 is Monday .. Sunday.
+        for day, expected in enumerate([False] * 5 + [True] * 2, start=11):
+            with self.subTest(day=day):
+                self.assertIs(dates.is_weekend(D(2024, 3, day)), expected)
+
+    def test_month_and_year_ends(self):
+        self.assertIs(dates.is_weekend(D(2024, 8, 31)), True)
+        self.assertIs(dates.is_weekend(D(2023, 12, 31)), True)
+        self.assertIs(dates.is_weekend(D(2024, 12, 31)), False)
+
+    def test_leap_days(self):
+        self.assertIs(dates.is_weekend(D(2024, 2, 29)), False)
+        self.assertIs(dates.is_weekend(D(2020, 2, 29)), True)
+
+    def test_range_ends(self):
+        self.assertIs(dates.is_weekend(datetime.date.min), False)
+        self.assertIs(dates.is_weekend(datetime.date.max), False)
+
+
 if __name__ == "__main__":
     unittest.main()
