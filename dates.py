@@ -28,3 +28,10 @@ def weekday_name(d: datetime.date, short: bool = False) -> str:
         raise TypeError("weekday_name() needs a datetime.date, not %s" % type(d).__name__)
     name = _WEEKDAYS[d.weekday()]
     return name[:3] if short else name
+
+
+def days_until(d: datetime.date, today: datetime.date) -> int:
+    """Return the number of days from today to d (negative if d is in the past)."""
+    if isinstance(d, datetime.datetime):
+        d = d.date()
+    return (d - today).days
