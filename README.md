@@ -105,6 +105,7 @@ python -m unittest discover tests
 ## Dates helpers
 
 - `weekday_name(d, short=False)` in `dates.py` returns the English weekday name of a `datetime.date` (`"Monday"` … `"Sunday"`, or `"Mon"` … `"Sun"` with `short=True`), whatever the locale.
+- `is_weekend(d)` in `dates.py` returns `True` if the `datetime.date` `d` (a `datetime.datetime` counts by its date) is a Saturday or a Sunday, and raises `TypeError` for anything else.
 
 ## FAQ
 
