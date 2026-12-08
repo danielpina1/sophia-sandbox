@@ -84,6 +84,17 @@ class WeekdayNameTests(unittest.TestCase):
             with self.subTest(day=day):
                 self.assertEqual(dates.weekday_name(D(2024, 3, day), short=True), name)
 
+    def test_every_name_round_trips_through_short(self):
+        # 2024-03-11 .. 2024-03-17 is Monday .. Sunday: one date per weekday.
+        seen = set()
+        for day in range(11, 18):
+            d = D(2024, 3, day)
+            full = dates.weekday_name(d)
+            seen.add(full)
+            with self.subTest(name=full):
+                self.assertEqual(dates.weekday_name(d, short=True), full[:3])
+        self.assertEqual(len(seen), 7)
+
     def test_short_false_gives_full_name(self):
         self.assertEqual(dates.weekday_name(D(2024, 2, 29), short=False), "Thursday")
 
