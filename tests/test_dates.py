@@ -146,8 +146,16 @@ class DaysUntilTests(unittest.TestCase):
         self.assertEqual(dates.days_until(D(2025, 1, 1), D(2024, 1, 1)), 366)
 
     def test_datetime_d_uses_its_date(self):
-        d = datetime.datetime(2024, 3, 16, 23, 30)
-        self.assertEqual(dates.days_until(d, D(2024, 3, 15)), 1)
+        cases = [
+            (datetime.datetime(2024, 3, 16, 23, 59), 1),
+            (datetime.datetime(2024, 3, 15, 0, 1), 0),
+            (datetime.datetime(2024, 3, 14, 12, 0), -1),
+        ]
+        for d, expected in cases:
+            with self.subTest(d=d):
+                result = dates.days_until(d, D(2024, 3, 15))
+                self.assertEqual(result, expected)
+                self.assertIs(type(result), int)
 
     def test_result_is_int(self):
         self.assertIs(type(dates.days_until(D(2024, 3, 16), D(2024, 3, 15))), int)
