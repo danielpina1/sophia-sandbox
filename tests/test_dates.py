@@ -217,6 +217,9 @@ class IsWeekendTests(unittest.TestCase):
         self.assertEqual(D(2024, 3, 16).weekday(), 5)  # the example date is a Saturday
         self.assertIs(dates.is_weekend(D(2024, 3, 16)), True)
 
+    def test_type_hints(self):
+        self.assertEqual(dates.is_weekend.__annotations__, {"d": datetime.date, "return": bool})
+
     def test_function_is_under_six_lines(self):
         self.assertLess(len(inspect.getsource(dates.is_weekend).splitlines()), 6)
 
