@@ -18,6 +18,7 @@ def humanize_date(d, today):
 _WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
 
-def weekday_name(d):
-    """Return the English weekday name of the datetime.date d, whatever the locale."""
-    return _WEEKDAYS[d.weekday()]
+def weekday_name(d, short=False):
+    """Return the English weekday name of the datetime.date d ("Mon" if short), whatever the locale."""
+    name = _WEEKDAYS[d.weekday()]
+    return name[:3] if short else name

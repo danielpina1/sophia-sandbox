@@ -76,6 +76,15 @@ class WeekdayNameTests(unittest.TestCase):
     def test_max_date(self):
         self.assertEqual(dates.weekday_name(datetime.date.max), "Friday")
 
+    def test_short_names_of_one_week(self):
+        names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        for day, name in enumerate(names, start=11):
+            with self.subTest(day=day):
+                self.assertEqual(dates.weekday_name(D(2024, 3, day), short=True), name)
+
+    def test_short_false_gives_full_name(self):
+        self.assertEqual(dates.weekday_name(D(2024, 2, 29), short=False), "Thursday")
+
 
 if __name__ == "__main__":
     unittest.main()
