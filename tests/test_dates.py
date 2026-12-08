@@ -124,5 +124,38 @@ class WeekdayNameTests(unittest.TestCase):
         )
 
 
+class DaysUntilTests(unittest.TestCase):
+    def test_same_day_is_zero(self):
+        self.assertEqual(dates.days_until(D(2024, 3, 15), D(2024, 3, 15)), 0)
+
+    def test_tomorrow_and_yesterday(self):
+        self.assertEqual(dates.days_until(D(2024, 3, 16), D(2024, 3, 15)), 1)
+        self.assertEqual(dates.days_until(D(2024, 3, 14), D(2024, 3, 15)), -1)
+
+    def test_farther_future_and_past(self):
+        self.assertEqual(dates.days_until(D(2024, 3, 25), D(2024, 3, 15)), 10)
+        self.assertEqual(dates.days_until(D(2024, 3, 5), D(2024, 3, 15)), -10)
+
+    def test_month_end_in_leap_year(self):
+        self.assertEqual(dates.days_until(D(2024, 3, 1), D(2024, 2, 28)), 2)
+
+    def test_year_end(self):
+        self.assertEqual(dates.days_until(D(2025, 1, 1), D(2024, 12, 31)), 1)
+
+    def test_whole_leap_year(self):
+        self.assertEqual(dates.days_until(D(2025, 1, 1), D(2024, 1, 1)), 366)
+
+    def test_datetime_d_uses_its_date(self):
+        d = datetime.datetime(2024, 3, 16, 23, 30)
+        self.assertEqual(dates.days_until(d, D(2024, 3, 15)), 1)
+
+    def test_result_is_int(self):
+        self.assertIs(type(dates.days_until(D(2024, 3, 16), D(2024, 3, 15))), int)
+
+    def test_full_date_range(self):
+        self.assertEqual(dates.days_until(datetime.date.max, datetime.date.min), 3652058)
+        self.assertEqual(dates.days_until(datetime.date.min, datetime.date.max), -3652058)
+
+
 if __name__ == "__main__":
     unittest.main()
