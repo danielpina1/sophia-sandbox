@@ -38,9 +38,7 @@ def days_until(d: datetime.date, today: datetime.date) -> int:
 
 
 def is_weekend(d: datetime.date) -> bool:
-    """Return True if d is a Saturday or a Sunday; a datetime.datetime counts by its date.
-    >>> is_weekend(datetime.date(2024, 3, 16))  # a Saturday
-    True"""
+    """Return True if d (a datetime.datetime counts by its date) is a Saturday or a Sunday, e.g. is_weekend(datetime.date(2024, 3, 16)) is True."""
     if not isinstance(d, datetime.date):
         raise TypeError("is_weekend() needs a datetime.date, not %s" % type(d).__name__)
-    return (d.date() if isinstance(d, datetime.datetime) else d).weekday() >= 5
+    return d.weekday() >= 5

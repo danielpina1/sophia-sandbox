@@ -1,5 +1,6 @@
 import datetime
 import doctest
+import inspect
 import typing
 import unittest
 
@@ -208,17 +209,16 @@ class IsWeekendTests(unittest.TestCase):
                     dates.is_weekend(value)
                 self.assertIn(type(value).__name__, str(ctx.exception))
 
-    def test_docstring_saturday_example_runs(self):
+    def test_docstring_gives_saturday_example(self):
         doc = dates.is_weekend.__doc__
-        self.assertIn(">>> is_weekend(datetime.date(2024, 3, 16))", doc)
+        example = "is_weekend(datetime.date(2024, 3, 16)) is True"
+        self.assertIn(example, doc)
+        self.assertNotIn(">>>", doc)
         self.assertEqual(D(2024, 3, 16).weekday(), 5)  # the example date is a Saturday
-        finder = doctest.DocTestFinder()
-        runner = doctest.DocTestRunner()
-        for test in finder.find(dates.is_weekend, "is_weekend", globs=vars(dates)):
-            runner.run(test)
-        result = runner.summarize(verbose=False)
-        self.assertGreaterEqual(result.attempted, 1)
-        self.assertEqual(result.failed, 0)
+        self.assertIs(dates.is_weekend(D(2024, 3, 16)), True)
+
+    def test_function_is_under_six_lines(self):
+        self.assertLess(len(inspect.getsource(dates.is_weekend).splitlines()), 6)
 
 
 if __name__ == "__main__":
