@@ -175,10 +175,36 @@ class DaysUntilTests(unittest.TestCase):
 
 class IsWeekendTests(unittest.TestCase):
     def test_every_day_of_one_week(self):
-        # 2024-03-11 .. 2024-03-17 is Monday .. Sunday.
-        for day, expected in enumerate([False] * 5 + [True] * 2, start=11):
-            with self.subTest(day=day):
-                self.assertIs(dates.is_weekend(D(2024, 3, day)), expected)
+        # 2024-03-11 .. 2024-03-17 is Monday .. Sunday: each weekday maps to its flag.
+        week = [
+            (D(2024, 3, 11), "Monday", False),
+            (D(2024, 3, 12), "Tuesday", False),
+            (D(2024, 3, 13), "Wednesday", False),
+            (D(2024, 3, 14), "Thursday", False),
+            (D(2024, 3, 15), "Friday", False),
+            (D(2024, 3, 16), "Saturday", True),
+            (D(2024, 3, 17), "Sunday", True),
+        ]
+        for d, name, expected in week:
+            with self.subTest(day=name):
+                self.assertEqual(dates.weekday_name(d), name)
+                self.assertIs(dates.is_weekend(d), expected)
+        self.assertEqual(sorted(name for _, name, flag in week if flag), ["Saturday", "Sunday"])
+
+    def test_every_day_of_a_week_across_year_end(self):
+        # 2024-12-28 (Saturday) .. 2025-01-03 (Friday): seven consecutive days, each weekday once.
+        start = D(2024, 12, 28)
+        flags = {}
+        for offset in range(7):
+            d = start + datetime.timedelta(days=offset)
+            with self.subTest(d=d):
+                self.assertIs(dates.is_weekend(d), d.weekday() in (5, 6))
+                flags[dates.weekday_name(d)] = dates.is_weekend(d)
+        self.assertEqual(
+            flags,
+            {"Monday": False, "Tuesday": False, "Wednesday": False, "Thursday": False,
+             "Friday": False, "Saturday": True, "Sunday": True},
+        )
 
     def test_month_and_year_ends(self):
         self.assertIs(dates.is_weekend(D(2024, 8, 31)), True)
