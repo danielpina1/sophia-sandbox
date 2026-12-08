@@ -22,10 +22,8 @@ _WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
 
 def weekday_name(d, short=False):
     """Return the English weekday name of the datetime.date d ("Mon" if short), whatever the locale.
-
     >>> weekday_name(datetime.date(2024, 3, 17))
-    'Sunday'
-    """
+    'Sunday'"""
     if not isinstance(d, datetime.date):
         raise TypeError("weekday_name() needs a datetime.date, not %s" % type(d).__name__)
     name = _WEEKDAYS[d.weekday()]
