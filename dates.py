@@ -1,5 +1,7 @@
 """Helpers for showing dates in a friendly form."""
 
+import datetime
+
 
 def humanize_date(d, today):
     """Return "today", "tomorrow", "yesterday" or the ISO YYYY-MM-DD string of d.
@@ -13,3 +15,16 @@ def humanize_date(d, today):
     if (d - today).days == -1:
         return "yesterday"
     return d.isoformat()
+
+
+_WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+
+def weekday_name(d: datetime.date, short: bool = False) -> str:
+    """Return the English weekday name of the datetime.date d ("Mon" if short), whatever the locale.
+    >>> weekday_name(datetime.date(2024, 3, 17))
+    'Sunday'"""
+    if not isinstance(d, datetime.date):
+        raise TypeError("weekday_name() needs a datetime.date, not %s" % type(d).__name__)
+    name = _WEEKDAYS[d.weekday()]
+    return name[:3] if short else name

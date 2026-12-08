@@ -102,6 +102,10 @@ From the repo root:
 python -m unittest discover tests
 ```
 
+## Dates helpers
+
+- `weekday_name(d, short=False)` in `dates.py` returns the English weekday name of a `datetime.date` (`"Monday"` … `"Sunday"`, or `"Mon"` … `"Sun"` with `short=True`), whatever the locale.
+
 ## FAQ
 
 **Where are my todos stored?**

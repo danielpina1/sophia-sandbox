@@ -1,4 +1,6 @@
 import datetime
+import doctest
+import typing
 import unittest
 
 import dates
@@ -55,6 +57,71 @@ class HumanizeDateTests(unittest.TestCase):
 
     def test_min_date_as_today_does_not_overflow(self):
         self.assertEqual(dates.humanize_date(D(1, 1, 3), datetime.date.min), "0001-01-03")
+
+
+class WeekdayNameTests(unittest.TestCase):
+    def test_every_day_of_one_week(self):
+        names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        for day, name in enumerate(names, start=11):
+            with self.subTest(day=day):
+                self.assertEqual(dates.weekday_name(D(2024, 3, day)), name)
+
+    def test_leap_day(self):
+        self.assertEqual(dates.weekday_name(D(2024, 2, 29)), "Thursday")
+
+    def test_year_end(self):
+        self.assertEqual(dates.weekday_name(D(2024, 12, 31)), "Tuesday")
+
+    def test_min_date(self):
+        self.assertEqual(dates.weekday_name(datetime.date.min), "Monday")
+
+    def test_max_date(self):
+        self.assertEqual(dates.weekday_name(datetime.date.max), "Friday")
+
+    def test_short_names_of_one_week(self):
+        names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        for day, name in enumerate(names, start=11):
+            with self.subTest(day=day):
+                self.assertEqual(dates.weekday_name(D(2024, 3, day), short=True), name)
+
+    def test_every_name_round_trips_through_short(self):
+        # 2024-03-11 .. 2024-03-17 is Monday .. Sunday: one date per weekday.
+        seen = set()
+        for day in range(11, 18):
+            d = D(2024, 3, day)
+            full = dates.weekday_name(d)
+            seen.add(full)
+            with self.subTest(name=full):
+                self.assertEqual(dates.weekday_name(d, short=True), full[:3])
+        self.assertEqual(len(seen), 7)
+
+    def test_short_false_gives_full_name(self):
+        self.assertEqual(dates.weekday_name(D(2024, 2, 29), short=False), "Thursday")
+
+    def test_non_date_raises_type_error(self):
+        for value in ["2024-03-11", 20240311, None, (2024, 3, 11)]:
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    dates.weekday_name(value)
+
+    def test_non_date_raises_type_error_when_short(self):
+        with self.assertRaises(TypeError):
+            dates.weekday_name("2024-03-11", short=True)
+
+    def test_docstring_example_runs(self):
+        finder = doctest.DocTestFinder()
+        runner = doctest.DocTestRunner()
+        for test in finder.find(dates.weekday_name, "weekday_name", globs=vars(dates)):
+            runner.run(test)
+        result = runner.summarize(verbose=False)
+        self.assertGreaterEqual(result.attempted, 1)
+        self.assertEqual(result.failed, 0)
+
+    def test_type_hints(self):
+        self.assertEqual(
+            typing.get_type_hints(dates.weekday_name),
+            {"d": datetime.date, "short": bool, "return": str},
+        )
 
 
 if __name__ == "__main__":
