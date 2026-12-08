@@ -201,6 +201,13 @@ class IsWeekendTests(unittest.TestCase):
         tz = datetime.timezone(datetime.timedelta(hours=-12))
         self.assertIs(dates.is_weekend(datetime.datetime(2024, 3, 17, 23, 0, tzinfo=tz)), True)
 
+    def test_rejects_non_dates(self):
+        for value in (None, "2024-03-16", 20240316, 1.5, True, (2024, 3, 16), datetime.time(12, 0)):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError) as ctx:
+                    dates.is_weekend(value)
+                self.assertIn(type(value).__name__, str(ctx.exception))
+
 
 if __name__ == "__main__":
     unittest.main()
