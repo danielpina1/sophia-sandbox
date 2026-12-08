@@ -1,5 +1,6 @@
 import datetime
 import doctest
+import inspect
 import typing
 import unittest
 
@@ -170,6 +171,83 @@ class DaysUntilTests(unittest.TestCase):
     def test_full_date_range(self):
         self.assertEqual(dates.days_until(datetime.date.max, datetime.date.min), 3652058)
         self.assertEqual(dates.days_until(datetime.date.min, datetime.date.max), -3652058)
+
+
+class IsWeekendTests(unittest.TestCase):
+    def test_every_day_of_one_week(self):
+        # 2024-03-11 .. 2024-03-17 is Monday .. Sunday: each weekday maps to its flag.
+        week = [
+            (D(2024, 3, 11), "Monday", False),
+            (D(2024, 3, 12), "Tuesday", False),
+            (D(2024, 3, 13), "Wednesday", False),
+            (D(2024, 3, 14), "Thursday", False),
+            (D(2024, 3, 15), "Friday", False),
+            (D(2024, 3, 16), "Saturday", True),
+            (D(2024, 3, 17), "Sunday", True),
+        ]
+        for d, name, expected in week:
+            with self.subTest(day=name):
+                self.assertEqual(dates.weekday_name(d), name)
+                self.assertIs(dates.is_weekend(d), expected)
+        self.assertEqual(sorted(name for _, name, flag in week if flag), ["Saturday", "Sunday"])
+
+    def test_every_day_of_a_week_across_year_end(self):
+        # 2024-12-28 (Saturday) .. 2025-01-03 (Friday): seven consecutive days, each weekday once.
+        start = D(2024, 12, 28)
+        flags = {}
+        for offset in range(7):
+            d = start + datetime.timedelta(days=offset)
+            with self.subTest(d=d):
+                self.assertIs(dates.is_weekend(d), d.weekday() in (5, 6))
+                flags[dates.weekday_name(d)] = dates.is_weekend(d)
+        self.assertEqual(
+            flags,
+            {"Monday": False, "Tuesday": False, "Wednesday": False, "Thursday": False,
+             "Friday": False, "Saturday": True, "Sunday": True},
+        )
+
+    def test_month_and_year_ends(self):
+        self.assertIs(dates.is_weekend(D(2024, 8, 31)), True)
+        self.assertIs(dates.is_weekend(D(2023, 12, 31)), True)
+        self.assertIs(dates.is_weekend(D(2024, 12, 31)), False)
+
+    def test_leap_days(self):
+        self.assertIs(dates.is_weekend(D(2024, 2, 29)), False)
+        self.assertIs(dates.is_weekend(D(2020, 2, 29)), True)
+
+    def test_range_ends(self):
+        self.assertIs(dates.is_weekend(datetime.date.min), False)
+        self.assertIs(dates.is_weekend(datetime.date.max), False)
+
+    def test_accepts_datetime_using_its_date(self):
+        self.assertIs(dates.is_weekend(datetime.datetime(2024, 3, 16, 0, 0)), True)
+        self.assertIs(dates.is_weekend(datetime.datetime(2024, 3, 17, 23, 59, 59)), True)
+        self.assertIs(dates.is_weekend(datetime.datetime(2024, 3, 15, 23, 59, 59)), False)
+        self.assertIs(dates.is_weekend(datetime.datetime(2024, 3, 18, 0, 0)), False)
+        # An aware datetime counts by its own date, not converted to another zone.
+        tz = datetime.timezone(datetime.timedelta(hours=-12))
+        self.assertIs(dates.is_weekend(datetime.datetime(2024, 3, 17, 23, 0, tzinfo=tz)), True)
+
+    def test_rejects_non_dates(self):
+        for value in (None, "2024-03-16", 20240316, 1.5, True, (2024, 3, 16), datetime.time(12, 0)):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError) as ctx:
+                    dates.is_weekend(value)
+                self.assertIn(type(value).__name__, str(ctx.exception))
+
+    def test_docstring_gives_saturday_example(self):
+        doc = dates.is_weekend.__doc__
+        example = "is_weekend(datetime.date(2024, 3, 16)) is True"
+        self.assertIn(example, doc)
+        self.assertNotIn(">>>", doc)
+        self.assertEqual(D(2024, 3, 16).weekday(), 5)  # the example date is a Saturday
+        self.assertIs(dates.is_weekend(D(2024, 3, 16)), True)
+
+    def test_type_hints(self):
+        self.assertEqual(dates.is_weekend.__annotations__, {"d": datetime.date, "return": bool})
+
+    def test_function_is_under_six_lines(self):
+        self.assertLess(len(inspect.getsource(dates.is_weekend).splitlines()), 6)
 
 
 if __name__ == "__main__":
