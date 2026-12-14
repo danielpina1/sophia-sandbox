@@ -3,6 +3,7 @@ import doctest
 import inspect
 import typing
 import unittest
+from unittest import mock
 
 import dates
 
@@ -248,6 +249,89 @@ class IsWeekendTests(unittest.TestCase):
 
     def test_function_is_under_six_lines(self):
         self.assertLess(len(inspect.getsource(dates.is_weekend).splitlines()), 6)
+
+
+class BusinessDaysBetweenTests(unittest.TestCase):
+    # March 2024: the 11th is a Monday, the 16th and 17th are the weekend.
+
+    def f(self, a, b):
+        return dates.business_days_between(a, b)
+
+    def test_within_one_week(self):
+        self.assertEqual(self.f(D(2024, 3, 11), D(2024, 3, 15)), 4)
+        self.assertEqual(self.f(D(2024, 3, 11), D(2024, 3, 12)), 1)
+
+    def test_spanning_a_weekend(self):
+        self.assertEqual(self.f(D(2024, 3, 15), D(2024, 3, 18)), 1)
+        self.assertEqual(self.f(D(2024, 3, 13), D(2024, 3, 20)), 5)
+
+    def test_equal_dates_give_zero(self):
+        for day in (13, 16):
+            with self.subTest(day=day):
+                self.assertEqual(self.f(D(2024, 3, day), D(2024, 3, day)), 0)
+
+    def test_start_on_a_weekend(self):
+        self.assertEqual(self.f(D(2024, 3, 16), D(2024, 3, 18)), 1)
+        self.assertEqual(self.f(D(2024, 3, 16), D(2024, 3, 22)), 5)
+
+    def test_end_on_a_weekend(self):
+        self.assertEqual(self.f(D(2024, 3, 15), D(2024, 3, 17)), 0)
+        self.assertEqual(self.f(D(2024, 3, 14), D(2024, 3, 16)), 1)
+
+    def test_reversed_ranges_are_negative(self):
+        self.assertEqual(self.f(D(2024, 3, 18), D(2024, 3, 15)), -1)
+        self.assertEqual(self.f(D(2024, 3, 15), D(2024, 3, 11)), -4)
+
+    def test_reversed_ranges_mirror_the_forward_count(self):
+        # Mirroring: a reversed range includes a and excludes b.
+        self.assertEqual(self.f(D(2024, 3, 16), D(2024, 3, 15)), 0)
+        self.assertEqual(self.f(D(2024, 3, 18), D(2024, 3, 16)), -1)
+
+    def test_antisymmetric_for_every_pair(self):
+        days = [D(2024, 3, day) for day in range(9, 25)]
+        for a in days:
+            for b in days:
+                with self.subTest(a=a, b=b):
+                    self.assertEqual(self.f(a, b), -self.f(b, a))
+
+    def test_whole_leap_year(self):
+        self.assertEqual(self.f(D(2024, 1, 1), D(2025, 1, 1)), 262)
+
+    def test_datetimes_count_by_their_date(self):
+        self.assertEqual(
+            self.f(datetime.datetime(2024, 3, 15, 23, 0), datetime.datetime(2024, 3, 18, 0, 30)), 1
+        )
+        self.assertEqual(self.f(D(2024, 3, 15), datetime.datetime(2024, 3, 18, 9, 0)), 1)
+
+    def test_rejects_non_dates_in_either_position(self):
+        for value in (None, "2024-03-16", 20240316, True, (2024, 3, 16), datetime.time(12, 0)):
+            for args in ((value, D(2024, 3, 15)), (D(2024, 3, 15), value)):
+                with self.subTest(args=args):
+                    with self.assertRaises(TypeError) as ctx:
+                        self.f(*args)
+                    self.assertIn("business_days_between", str(ctx.exception))
+                    self.assertIn(type(value).__name__, str(ctx.exception))
+
+    def test_uses_is_weekend(self):
+        with mock.patch.object(dates, "is_weekend", return_value=False):
+            self.assertEqual(self.f(D(2024, 3, 11), D(2024, 3, 17)), 6)
+
+    def test_result_is_int(self):
+        self.assertIs(type(self.f(D(2024, 3, 11), D(2024, 3, 15))), int)
+        self.assertIs(type(self.f(D(2024, 3, 15), D(2024, 3, 11))), int)
+        self.assertIs(type(self.f(D(2024, 3, 15), D(2024, 3, 15))), int)
+
+    def test_type_hints(self):
+        self.assertEqual(
+            dates.business_days_between.__annotations__,
+            {"a": datetime.date, "b": datetime.date, "return": int},
+        )
+
+    def test_docstring_has_plain_text_example(self):
+        doc = dates.business_days_between.__doc__
+        self.assertIn("business_days_between(datetime.date(2024, 3, 15), datetime.date(2024, 3, 18)) is 1", doc)
+        self.assertNotIn(">>>", doc)
+        self.assertEqual(len(doc.splitlines()), 1)
 
 
 if __name__ == "__main__":
