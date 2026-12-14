@@ -42,3 +42,21 @@ def is_weekend(d: datetime.date) -> bool:
     if not isinstance(d, datetime.date):
         raise TypeError("is_weekend() needs a datetime.date, not %s" % type(d).__name__)
     return d.weekday() >= 5
+
+
+def business_days_between(a: datetime.date, b: datetime.date) -> int:
+    """Return the number of weekdays after a and up to b (a excluded, b included), the negative of the forward count if b is before a, e.g. business_days_between(datetime.date(2024, 3, 15), datetime.date(2024, 3, 18)) is 1."""
+    for value in (a, b):
+        if not isinstance(value, datetime.date):
+            raise TypeError("business_days_between() needs a datetime.date, not %s" % type(value).__name__)
+    if isinstance(a, datetime.datetime):
+        a = a.date()
+    if isinstance(b, datetime.datetime):
+        b = b.date()
+    if b < a:
+        return -business_days_between(b, a)
+    count = 0
+    for n in range(1, (b - a).days + 1):
+        if not is_weekend(a + datetime.timedelta(days=n)):
+            count += 1
+    return count
